@@ -1,6 +1,6 @@
 ﻿using System;
-using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -8,14 +8,12 @@ using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json.Linq;
-using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.OpenSsl;
-using Org.BouncyCastle.Security;
 using PushSharp.Apple;
 using PushValidator.Data;
 using PushValidator.Models;
 using PushValidator.Models.APIModels;
 using PushValidator.Library;
+using PushValidator.Services;
 using Microsoft.Extensions.Options;
 
 namespace PushValidator.Controllers
@@ -48,7 +46,7 @@ namespace PushValidator.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> LoginAttempt([FromBody] AddTransactionModel model)
         {
-            if(!ModelState.IsValid)
+            if(model == null || !ModelState.IsValid)
             {
                 return BadRequest();
             }
@@ -59,9 +57,23 @@ namespace PushValidator.Controllers
                 return NotFound();
             }
 
+            if (string.IsNullOrEmpty(model.Signature))
+            {
+                return BadRequest();
+            }
+
+            byte[] providedSignature;
+            try
+            {
+                providedSignature = Convert.FromBase64String(model.Signature);
+            }
+            catch (FormatException)
+            {
+                return BadRequest();
+            }
+
             var signature = model.CalculateSignature(application.Key);
-            var providedSignature = Convert.FromBase64String(model.Signature);
-            if (!signature.SequenceEqual(providedSignature))
+            if (!CryptographicOperations.FixedTimeEquals(signature, providedSignature))
             {
                 return BadRequest();
             }
@@ -203,7 +215,7 @@ namespace PushValidator.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> SubmitAuthenticationResult([FromBody] AddAuthenticationResultModel model)
         {
-            if(!ModelState.IsValid)
+            if(model == null || !ModelState.IsValid)
             {
                 return BadRequest();
             }
@@ -257,80 +269,17 @@ namespace PushValidator.Controllers
             return Ok();
         }
 
-        //TODO: REMOVE, TEST METHODs
-        private static void PrintByteArray(byte[] array)
-        {
-            for (int i = 0; i < array.Length; i++)
-            {
-                Console.Write($"{array[i]:X2}");
-                if ((i % 4) == 3) Console.Write(" ");
-            }
-            Console.WriteLine();
-        }
-
         [HttpPost]
         [AllowAnonymous]
         public IActionResult TestVerify([FromBody] TestVerifyModel model)
         {
-            var publicKeyBytes = Convert.FromBase64String(model.Key);
-            var signatureBytes = Convert.FromBase64String(model.Signature);
+            if (model == null || !ModelState.IsValid || model.Data == null)
+            {
+                return BadRequest();
+            }
 
-            PrintByteArray(publicKeyBytes);
-            // No need to parse public key using bouncy castle
-            //var pubKeyX = publicKeyBytes.Skip(27).Take(32).ToArray();
-            //PrintByteArray(pubKeyX);
-            //var pubKeyY = publicKeyBytes.Skip(59).ToArray();
-            //PrintByteArray(pubKeyY);
-
-            //var ecdsaParams = new ECParameters
-            //{
-            //    Curve = ECCurve.NamedCurves.nistP256,
-            //    Q = new ECPoint
-            //    {
-            //        X = pubKeyX,
-            //        Y = pubKeyY
-            //    }
-            //};
-            //ecdsaParams.Validate();
-
-
-            Console.WriteLine("Signature:");
-            PrintByteArray(signatureBytes);
-            Console.WriteLine("-------------------------");
-            var dataBytes = Encoding.UTF8.GetBytes(model.Data);
-            Console.WriteLine("Data: ");
-            PrintByteArray(dataBytes);
-            Console.WriteLine("-------------------------");
-            // No need to parse signature using bouncy castle.
-            //Console.WriteLine("r: ");
-            //var r = signatureBytes.Skip(4).Take(32).ToArray();
-            //PrintByteArray(r);
-            //Console.WriteLine("-------------------------");
-            //Console.WriteLine("s: ");
-            //var s = signatureBytes.Skip(39).ToArray();
-            //PrintByteArray(s);
-            //Console.WriteLine("-------------------------");
-            //var parsedSignatureBytes = r.Concat(s).ToArray();
-            //Console.WriteLine("Parsed Signature: ");
-            //PrintByteArray(parsedSignatureBytes);
-            //Console.WriteLine("-------------------------");
-
-            var signerAlgorithm = "SHA256withECDSA";
-            var signer = SignerUtilities.GetSigner(signerAlgorithm);
-            var pubkey = PublicKeyFactory.CreateKey(publicKeyBytes);
-            signer.Init(false, pubkey);
-            signer.BlockUpdate(dataBytes, 0, dataBytes.Length);
-            var result = signer.VerifySignature(signatureBytes);
-
-            // Using bouncy castle because it alleviates need to parse r & s from signature
-            //var algorithm = ECDsa.Create(ecdsaParams);
-
-            //algorithm.ImportParameters(ecdsaParams);
-            //var result = algorithm.VerifyData(dataBytes,
-            //                                parsedSignatureBytes,
-            //                                HashAlgorithmName.SHA256);
-            return Ok(result);
-
+            return Ok(EcdsaSignatureVerifier.Verify(model.Key, model.Signature,
+                Encoding.UTF8.GetBytes(model.Data)));
         }
 
         // TODO: Add HMAC protection for query

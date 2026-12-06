@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PushValidator.SDK", "PushVa
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PushValidator.Library", "PushValidatorLibrary\PushValidator.Library.csproj", "{63FFFB32-C6DB-44EB-B4B5-7D720A409D4E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PushValidator.Tests", "tests\PushValidator.Tests\PushValidator.Tests.csproj", "{640A28E7-27D9-4AFB-B124-B87AE3755477}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -25,5 +27,9 @@ Global
 		{63FFFB32-C6DB-44EB-B4B5-7D720A409D4E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{63FFFB32-C6DB-44EB-B4B5-7D720A409D4E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{63FFFB32-C6DB-44EB-B4B5-7D720A409D4E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{640A28E7-27D9-4AFB-B124-B87AE3755477}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{640A28E7-27D9-4AFB-B124-B87AE3755477}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{640A28E7-27D9-4AFB-B124-B87AE3755477}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{640A28E7-27D9-4AFB-B124-B87AE3755477}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
