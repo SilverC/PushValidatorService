@@ -1,8 +1,10 @@
-using System;
+﻿using System;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Security;
 
 namespace PushValidator.Models.APIModels
@@ -59,8 +61,23 @@ namespace PushValidator.Models.APIModels
                 return false;
             }
 
-            //TODO: Figure out how to use public key saved with device
-            //TODO: Test publicKey length to prevent out of bounds exception
+            ECPublicKeyParameters pubkey;
+            try
+            {
+                pubkey = PublicKeyFactory.CreateKey(publicKeyBytes) as ECPublicKeyParameters;
+            }
+            catch (Exception exception) when (exception is IOException
+                                             || exception is ArgumentException
+                                             || exception is InvalidCastException
+                                             || exception is SecurityUtilityException)
+            {
+                return false;
+            }
+            if (pubkey == null)
+            {
+                return false;
+            }
+
             var dataBytes = GetCombinedByteString();
 
             Console.WriteLine("Public Key:");
@@ -75,7 +92,6 @@ namespace PushValidator.Models.APIModels
 
             var signerAlgorithm = "SHA256withECDSA";
             var signer = SignerUtilities.GetSigner(signerAlgorithm);
-            var pubkey = PublicKeyFactory.CreateKey(publicKeyBytes);
             signer.Init(false, pubkey);
             signer.BlockUpdate(dataBytes, 0, dataBytes.Length);
             var result = signer.VerifySignature(signatureBytes);

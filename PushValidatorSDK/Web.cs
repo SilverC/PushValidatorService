@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -66,7 +66,7 @@ namespace PushValidator.SDK
             }
 
             var calculatedSignature = result.CalculateSignature(secretKey);
-            var verifySignature = signatureBytes.SequenceEqual(calculatedSignature);
+            var verifySignature = CryptographicOperations.FixedTimeEquals(signatureBytes, calculatedSignature);
             var serverIPMatch = serverIPs.Contains(result.ServerIP);
             var serverFingerprintMatch = serverCertificateFingerprints.Contains(result.CertificateFingerprint);
             var serverURIMatch = serverURIs.Contains(serverDomain.Host);

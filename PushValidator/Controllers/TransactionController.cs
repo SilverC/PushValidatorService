@@ -1,6 +1,7 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -75,7 +76,7 @@ namespace PushValidator.Controllers
             }
 
             var signature = model.CalculateSignature(application.Key);
-            if (!signature.SequenceEqual(providedSignature))
+            if (!CryptographicOperations.FixedTimeEquals(signature, providedSignature))
             {
                 return BadRequest();
             }
