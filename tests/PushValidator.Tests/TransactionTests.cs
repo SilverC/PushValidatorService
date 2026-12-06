@@ -135,6 +135,7 @@ namespace PushValidator.Tests
         [InlineData("invalid-base64!")]
         [InlineData("AA==")]
         [InlineData("MAA=")]
+        [InlineData("   ")]
         [InlineData(TestData.NonEcPublicKey)]
         public async Task InvalidDevicePublicKeyIsRejectedWithoutStoringResult(string publicKey)
         {
