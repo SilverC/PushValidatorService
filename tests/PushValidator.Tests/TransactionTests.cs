@@ -128,5 +128,28 @@ namespace PushValidator.Tests
                 fixture.WithDatabase(db => Assert.Empty(db.AuthenticationResults));
             }
         }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("invalid-base64!")]
+        [InlineData("AA==")]
+        [InlineData("MAA=")]
+        [InlineData(TestData.NonEcPublicKey)]
+        public async Task InvalidDevicePublicKeyIsRejectedWithoutStoringResult(string publicKey)
+        {
+            using (var fixture = new ServiceFixture())
+            {
+                fixture.SeedTransaction();
+                fixture.WithDatabase(db =>
+                {
+                    db.Devices.Single().PublicKey = publicKey;
+                    db.SaveChanges();
+                });
+                var response = await fixture.Client.PutAsync("/Transaction/SubmitAuthenticationResult", Json(TestData.DeviceResult()));
+                Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+                fixture.WithDatabase(db => Assert.Empty(db.AuthenticationResults));
+            }
+        }
     }
 }
