@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -48,7 +48,7 @@ namespace PushValidator.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> LoginAttempt([FromBody] AddTransactionModel model)
         {
-            if(!ModelState.IsValid)
+            if(model == null || !ModelState.IsValid)
             {
                 return BadRequest();
             }
@@ -59,8 +59,22 @@ namespace PushValidator.Controllers
                 return NotFound();
             }
 
+            if (string.IsNullOrEmpty(model.Signature))
+            {
+                return BadRequest();
+            }
+
+            byte[] providedSignature;
+            try
+            {
+                providedSignature = Convert.FromBase64String(model.Signature);
+            }
+            catch (FormatException)
+            {
+                return BadRequest();
+            }
+
             var signature = model.CalculateSignature(application.Key);
-            var providedSignature = Convert.FromBase64String(model.Signature);
             if (!signature.SequenceEqual(providedSignature))
             {
                 return BadRequest();
@@ -203,7 +217,7 @@ namespace PushValidator.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> SubmitAuthenticationResult([FromBody] AddAuthenticationResultModel model)
         {
-            if(!ModelState.IsValid)
+            if(model == null || !ModelState.IsValid)
             {
                 return BadRequest();
             }

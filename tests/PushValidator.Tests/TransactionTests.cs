@@ -37,6 +37,7 @@ namespace PushValidator.Tests
         [InlineData("")]
         [InlineData("invalid-base64!")]
         [InlineData("AA==")]
+        [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
         public async Task InvalidLoginSignatureIsRejectedWithoutCreatingTransaction(string signature)
         {
             using (var fixture = new ServiceFixture())

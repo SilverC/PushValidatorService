@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -49,12 +49,26 @@ namespace PushValidator.SDK
                                             IEnumerable<string> serverCertificateFingerprints,
                                             IEnumerable<string> serverURIs)
         {
+            if (result == null || string.IsNullOrEmpty(result.Signature)
+                || !Uri.TryCreate(result.ServerURI, UriKind.Absolute, out var serverDomain))
+            {
+                return false;
+            }
+
+            byte[] signatureBytes;
+            try
+            {
+                signatureBytes = Convert.FromBase64String(result.Signature);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+
             var calculatedSignature = result.CalculateSignature(secretKey);
-            var signatureBytes = Convert.FromBase64String(result.Signature);
             var verifySignature = signatureBytes.SequenceEqual(calculatedSignature);
             var serverIPMatch = serverIPs.Contains(result.ServerIP);
             var serverFingerprintMatch = serverCertificateFingerprints.Contains(result.CertificateFingerprint);
-            var serverDomain = new Uri(result.ServerURI);
             var serverURIMatch = serverURIs.Contains(serverDomain.Host);
 
             return verifySignature

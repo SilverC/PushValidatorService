@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -42,10 +42,25 @@ namespace PushValidator.Models.APIModels
 
         public bool VerifySignature(string publicKey)
         {
+            if (string.IsNullOrEmpty(Signature) || string.IsNullOrEmpty(publicKey))
+            {
+                return false;
+            }
+
+            byte[] publicKeyBytes;
+            byte[] signatureBytes;
+            try
+            {
+                publicKeyBytes = Convert.FromBase64String(publicKey);
+                signatureBytes = Convert.FromBase64String(Signature);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+
             //TODO: Figure out how to use public key saved with device
             //TODO: Test publicKey length to prevent out of bounds exception
-            var publicKeyBytes = Convert.FromBase64String(publicKey);       
-            var signatureBytes = Convert.FromBase64String(Signature);
             var dataBytes = GetCombinedByteString();
 
             Console.WriteLine("Public Key:");
